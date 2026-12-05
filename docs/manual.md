@@ -29,7 +29,7 @@ Si el formulario dice "Stock insuficiente", revisa la cantidad: no se puede entr
 
 ## Stock bajo
 
-Cuando el stock llega al mínimo (por defecto, 2 rollos), el formulario y la hoja Resumen lo marcan en rojo y se envía un correo de aviso a la jefatura. En ese momento corresponde solicitar brazaletes a Farmacia.
+Cuando el stock llega al mínimo (por defecto, 2 rollos), el formulario y la hoja Resumen lo marcan en rojo y se envía un correo automático a la jefatura. Si después el stock llega a 0, se envía otro aviso de stock agotado. En ese momento corresponde solicitar brazaletes a Farmacia.
 
 El mínimo se cambia en la celda amarilla "Alerta de stock" de la hoja Resumen.
 

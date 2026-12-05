@@ -39,7 +39,7 @@ flowchart LR
 
 1. Cada ingreso desde Farmacia se registra en cajas y rollos; el sistema lo convierte a rollos.
 2. Cada salida se registra en rollos, con el destino y la persona que recibe. Quien recibe firma el cuaderno de cargo como siempre: el sistema no lo reemplaza ni pide anotar nada en él.
-3. Cuando una operación deja el stock en el mínimo o por debajo, se envía un correo de aviso (una sola vez hasta que se reponga).
+3. Cuando una operación deja el stock en el mínimo o por debajo, se envía un correo automático (una sola vez hasta que se reponga), y otro si el stock llega a 0.
 
 ## Qué hace
 
@@ -74,11 +74,18 @@ El script redibuja el Resumen tras cada registro o edición. Las celdas amarilla
    | `INSTITUCION` | Nombre que aparece en el Resumen y en el correo |
    | `OFICINA` | Oficina responsable de los brazaletes |
    | `MANUAL_URL` | Enlace a un manual de uso compartido (opcional) |
-   | `ALERTA_CORREO` | Correo que recibe la alerta de stock bajo (opcional; vacío = sin correo) |
+   | `ALERTA_CORREO` | Correo de la alerta de stock bajo si no se configura `ALERTA_PARA` (opcional) |
    | `CARPETA_REPORTES_ID` | Carpeta de Drive para los reportes PDF, compartida como Editor con quienes exportan (opcional; vacío = cada persona usa una carpeta propia) |
    | `DESTINOS`, `SOLICITANTES` | Listas fijas del formulario |
 
-4. Recargar la hoja y ejecutar <kbd>Brazaletes</kbd> → <kbd>Configuración inicial</kbd>: pide el stock inicial en rollos y crea las hojas.
+4. Opcional: en Apps Script, <kbd>Configuración del proyecto</kbd> → <kbd>Propiedades del script</kbd>, agregar los destinatarios de la alerta de stock bajo, con correos separados por comas. Se cambian ahí sin editar el código:
+
+   | Propiedad | Uso |
+   | --- | --- |
+   | `ALERTA_PARA` | Destinatarios principales |
+   | `ALERTA_CC` | Destinatarios en copia (opcional) |
+
+5. Recargar la hoja y ejecutar <kbd>Brazaletes</kbd> → <kbd>Configuración inicial</kbd>: pide el stock inicial en rollos y crea las hojas.
 
 El texto del manual para quienes registran está en [`docs/manual.md`](docs/manual.md), listo para copiarlo en un Google Doc compartido.
 

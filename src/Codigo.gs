@@ -1,6 +1,6 @@
 /** Control de Brazaletes de Identificación — Google Sheets + Apps Script */
 
-const VERSION = '1.1.0'; // versionado semántico: ver la sección Versiones del README
+const VERSION = '1.2.0'; // versionado semántico: ver la sección Versiones del README
 
 const ROLLOS_POR_CAJA = 5;
 const BRAZ_POR_ROLLO = 100;
@@ -10,7 +10,10 @@ const SOLICITANTES = ['Jefe de la Unidad de Registros Médicos', 'Jefe de la Ofi
 const INSTITUCION = 'Nombre de la institución';
 const OFICINA = 'Nombre de la oficina';
 const MANUAL_URL = '';    // enlace al manual de uso (por ejemplo, un Google Doc compartido)
-const ALERTA_CORREO = ''; // a quién avisar cuando el stock llega al mínimo; vacío = no se envía correo
+// Destinatarios de la alerta de stock bajo: propiedades del script ALERTA_PARA y ALERTA_CC
+// (Apps Script > Configuración del proyecto), con correos separados por comas.
+// Si ALERTA_PARA no existe se usa este valor; vacío en ambos = no se envía correo.
+const ALERTA_CORREO = '';
 // Carpeta de Drive para los reportes PDF, compartida como Editor con quienes exportan.
 // Vacío = cada persona guarda sus reportes en una carpeta propia de su Drive.
 const CARPETA_REPORTES_ID = '';
@@ -53,6 +56,39 @@ function validarAnulacion(filas, num) {
 
 function cruzaMinimo(antes, despues, min) {
   return antes > min && despues <= min;
+}
+
+// Qué aviso corresponde al pasar el stock de `antes` a `despues`: 'agotado' al llegar a 0 (aunque ya se
+// haya avisado del mínimo), 'minimo' al cruzar el mínimo, o null
+function tipoAlerta(antes, despues, min) {
+  if (antes > 0 && despues <= 0) return 'agotado';
+  return cruzaMinimo(antes, despues, min) ? 'minimo' : null;
+}
+
+function mensajeAlerta(tipo, stock, min, fecha) {
+  const rollos = n => plural_(n, 'rollo', 'rollos');
+  const agotado = tipo === 'agotado';
+  return {
+    asunto: '[Mensaje automático] ' + (agotado ? 'Sin stock de brazaletes' : `Stock bajo de brazaletes: ${rollos(stock)}`),
+    cuerpo: [
+      agotado
+        ? 'El stock de brazaletes de identificación se agotó: no quedan rollos para entregar.'
+        : 'El stock de brazaletes de identificación llegó al mínimo establecido.',
+      agotado ? 'Corresponde solicitar brazaletes a Farmacia con urgencia.' : 'Corresponde solicitar brazaletes a Farmacia.',
+      '',
+      `Stock actual: ${rollos(stock)}`,
+      ...(agotado ? [] : [`Mínimo establecido: ${rollos(min)}`]),
+      `Fecha: ${fecha}`,
+      '',
+      'Este mensaje se envió automáticamente desde el control de brazaletes al registrar un movimiento.',
+    ].join('\n'),
+  };
+}
+
+// 'a@x.pe, b@x.pe; …' → correos válidos, sin repetir
+function listaCorreos(texto) {
+  return [...new Set(String(texto || '').split(/[,;]/).map(c => c.trim())
+    .filter(c => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c)))];
 }
 
 const plural_ = (x, s, p) => `${x} ${x === 1 ? s : p}`;
@@ -257,24 +293,20 @@ function registrar(f) {
   }
 }
 
-// Envía un correo solo cuando el stock pasa de estar sobre el mínimo a estar en o bajo el mínimo.
+// Envía un correo cuando el stock cruza el mínimo y otro cuando se agota (ver tipoAlerta).
 // Si el envío falla, el registro ya está hecho: se anota el error y se sigue.
 function avisarSiCruza_(antes, despues) {
   const min = minimo_();
-  if (!ALERTA_CORREO || !cruzaMinimo(antes, despues, min)) return;
+  const tipo = tipoAlerta(antes, despues, min);
+  if (!tipo) return;
   try {
+    const props = PropertiesService.getScriptProperties();
+    const para = listaCorreos(props.getProperty('ALERTA_PARA') ?? ALERTA_CORREO);
+    const cc = listaCorreos(props.getProperty('ALERTA_CC'));
+    if (!para.length) return;
     const tz = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
-    MailApp.sendEmail(ALERTA_CORREO, `Stock bajo de brazaletes: ${plural_(despues, 'rollo', 'rollos')}`, [
-      'El stock de brazaletes de identificación llegó al mínimo establecido.',
-      '',
-      `Stock actual: ${stockTexto(despues)}.`,
-      `Mínimo: ${plural_(min, 'rollo', 'rollos')}.`,
-      `Fecha: ${Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm')}.`,
-      '',
-      'Se recomienda solicitar brazaletes a Farmacia.',
-      '',
-      `${INSTITUCION} · ${OFICINA}`,
-    ].join('\n'));
+    const m = mensajeAlerta(tipo, despues, min, Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm'));
+    MailApp.sendEmail(para.join(','), m.asunto, m.cuerpo, cc.length ? { cc: cc.join(',') } : {});
   } catch (e) {
     console.error('No se pudo enviar la alerta de stock: ' + e.message);
   }

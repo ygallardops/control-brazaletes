@@ -127,3 +127,31 @@ test('fecha del formulario: válida, inexistente, futura y año fuera de rango',
   assert.throws(() => g.fechaMediodia_('2026-11-10', hoy), /futura/);
   assert.throws(() => g.fechaMediodia_('', hoy), /Fecha inválida/);
 });
+
+test('lista de correos: separa por coma o punto y coma, quita vacíos, inválidos y repetidos', () => {
+  assert.deepStrictEqual([...g.listaCorreos(' a@x.pe, b@x.pe;a@x.pe ,, sin-arroba ; c@y.com ')], ['a@x.pe', 'b@x.pe', 'c@y.com']);
+  assert.deepStrictEqual([...g.listaCorreos('')], []);
+  assert.deepStrictEqual([...g.listaCorreos(null)], []);
+});
+
+test('tipo de alerta: mínimo al cruzarlo, agotado al llegar a 0', () => {
+  assert.strictEqual(g.tipoAlerta(3, 1, 1), 'minimo');
+  assert.strictEqual(g.tipoAlerta(1, 0, 1), 'agotado'); // ya estaba en el mínimo: igual avisa que se agotó
+  assert.strictEqual(g.tipoAlerta(3, 0, 1), 'agotado'); // cruza ambos: solo el de agotado
+  assert.strictEqual(g.tipoAlerta(2, 1, 0), null);
+  assert.strictEqual(g.tipoAlerta(0, 0, 1), null);
+  assert.strictEqual(g.tipoAlerta(5, 4, 1), null);
+});
+
+test('mensaje de alerta: asunto automático y stock solo en rollos', () => {
+  const m = g.mensajeAlerta('minimo', 1, 1, '05/12/2026 10:30');
+  assert.strictEqual(m.asunto, '[Mensaje automático] Stock bajo de brazaletes: 1 rollo');
+  assert.match(m.cuerpo, /^El stock de brazaletes de identificación llegó al mínimo establecido\./);
+  assert.match(m.cuerpo, /Stock actual: 1 rollo\n/);
+  assert.match(m.cuerpo, /Mínimo establecido: 1 rollo\n/);
+  assert.doesNotMatch(m.cuerpo, /cajas|brazaletes\)/);
+  const a = g.mensajeAlerta('agotado', 0, 1, '05/12/2026 10:30');
+  assert.strictEqual(a.asunto, '[Mensaje automático] Sin stock de brazaletes');
+  assert.match(a.cuerpo, /Stock actual: 0 rollos\n/);
+  assert.match(a.cuerpo, /con urgencia/);
+});
