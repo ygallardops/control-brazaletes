@@ -23,6 +23,7 @@ Registra cada ingreso desde Farmacia y cada entrega a los destinos, mantiene el 
 - [Pruebas](#pruebas)
 - [Versiones](#versiones)
 - [Datos](#datos)
+- [Caso de estudio](#caso-de-estudio)
 - [Licencia](#licencia)
 
 ## Cómo funciona
@@ -169,6 +170,10 @@ Los cambios de cada versión están en [Releases](../../releases).
 ## Datos
 
 Los movimientos y reportes viven en la hoja y en el Drive de quien la usa; el repositorio no contiene datos ni nombres reales.
+
+## Caso de estudio
+
+El problema, las decisiones, los resultados y los límites de este proyecto están explicados en [su caso de estudio](https://yersongallardo.com/proyectos/control-brazaletes/), en mi sitio [yersongallardo.com](https://yersongallardo.com/).
 
 ## Licencia
 
