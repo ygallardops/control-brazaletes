@@ -15,6 +15,7 @@ Registra cada ingreso desde Farmacia y cada entrega a los destinos, mantiene el 
 ## Contenido
 
 - [Cómo funciona](#cómo-funciona)
+- [Arquitectura](#arquitectura)
 - [Qué hace](#qué-hace)
 - [Hojas](#hojas)
 - [Instalación](#instalación)
@@ -41,6 +42,17 @@ flowchart LR
 1. Cada ingreso desde Farmacia se registra en cajas y rollos; el sistema lo convierte a rollos.
 2. Cada salida se registra en rollos, con el destino y la persona que recibe. Quien recibe firma el cuaderno de cargo como siempre: el sistema no lo reemplaza ni pide anotar nada en él.
 3. Cuando una operación deja el stock en el mínimo o por debajo, se envía un correo automático (una sola vez hasta que se reponga), y otro si el stock llega a 0.
+
+## Arquitectura
+
+[![Formularios, código, hoja de cálculo, propiedades y servicios externos](docs/arquitectura/1-uso.png)](docs/arquitectura/1-uso.png)
+
+| Diagrama | Qué responde |
+| --- | --- |
+| [Uso](docs/arquitectura/1-uso.png) | Qué partes tiene y qué ocurre al usarla (C4, contenedores) |
+| [Desarrollo y publicación](docs/arquitectura/2-publicacion.png) | Cómo llega un cambio a la hoja en uso |
+
+Se editan en [`arquitectura.drawio`](docs/arquitectura/arquitectura.drawio), una página por diagrama; al cambiar uno, se vuelve a exportar su imagen.
 
 ## Qué hace
 
